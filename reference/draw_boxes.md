@@ -1,6 +1,7 @@
 # Draw Boxplots
 
-Draw Boxplots
+Draws vertical or horizontal box-and-whisker plots for a list of numeric
+vectors using either base graphics or ggplot2.
 
 ## Usage
 

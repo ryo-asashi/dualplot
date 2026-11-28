@@ -1,6 +1,7 @@
 # Draw Multi-Line Series
 
-Draw Multi-Line Series
+Plots one or more line series (with optional overlaid points) using
+either base graphics or ggplot2.
 
 ## Usage
 

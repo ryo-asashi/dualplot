@@ -1,13 +1,17 @@
 # Draw Matrix Heatmaps
 
-Draw Matrix Heatmaps
+Renders a 2D numeric matrix as a tiled heatmap. Following
+[`image()`](https://rdrr.io/r/graphics/image.html), matrix rows are
+mapped to the x-axis and columns to the y-axis.
 
 ## Usage
 
 ``` r
 draw_matrix(
   z,
-  ticks = rownames(z),
+  xticks = rownames(z),
+  yticks = colnames(z),
+  zlim = NULL,
   middle = 0,
   ...,
   main = NULL,
@@ -25,11 +29,16 @@ draw_matrix(
 
 - z:
 
-  numeric matrix of values to plot.
+  numeric matrix of values to plot (rows map to x, columns to y).
 
-- ticks:
+- xticks, yticks:
 
-  character vector of row/column tick labels.
+  optional character vectors of tick labels for the x-axis (rows) and
+  y-axis (columns). Default to `rownames(z)` and `colnames(z)`.
+
+- zlim:
+
+  optional numeric vector of length 2 for color scale limits.
 
 - middle:
 

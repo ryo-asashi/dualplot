@@ -1,6 +1,7 @@
 # Draw Bar, Dot, and Waterfall Charts
 
-Draw Bar, Dot, and Waterfall Charts
+Renders vertical or horizontal bar charts, dot charts, and connected
+waterfall charts using either base graphics or ggplot2.
 
 ## Usage
 

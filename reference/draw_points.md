@@ -1,6 +1,7 @@
 # Draw Scatter and Jitter Plots
 
-Draw Scatter and Jitter Plots
+Plots 2D scatter points with optional color mapping and discrete axis
+labels using either base graphics or ggplot2.
 
 ## Usage
 

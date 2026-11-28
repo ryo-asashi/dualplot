@@ -1,6 +1,7 @@
 # Draw 2D Surface / Heatmap Plots
 
-Draw 2D Surface / Heatmap Plots
+Visualizes a 2D numeric surface matrix over coordinates (with optional
+overlaid points) using either base graphics or ggplot2.
 
 ## Usage
 
