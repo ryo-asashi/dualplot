@@ -1,5 +1,5 @@
 # tools/export_dualplot_module.R
-# Convert standalone dualplot package R/ files into internal module files
+# Convert standalone dualplot package R/ files into internal module file(s)
 
 export_dualplot_module <- function(
     src_dir = "R",
@@ -12,34 +12,57 @@ export_dualplot_module <- function(
     ),
     keep_exports = c("theme_monograph", "par_monograph"),
     drop_null_coalesce = FALSE,
-    header = "# Generated from R/%s -- do not edit by hand"
+    bundle = TRUE,
+    bundle_file = "dualplot-module.R",
+    header = c(
+      "# Generated from dualplot package — do not edit by hand",
+      "# Source: https://github.com/ryo-asashi/dualplot"
+    )
 ) {
   if (!dir.exists(out_dir)) {
     dir.create(out_dir, recursive = TRUE)
   }
 
-  for (fname in files) {
+  converted <- lapply(files, function(fname) {
     src_path <- file.path(src_dir, fname)
     if (!file.exists(src_path)) {
       stop(sprintf("source file not found: %s", src_path), call. = FALSE)
     }
     lines <- readLines(src_path, warn = FALSE, encoding = "UTF-8")
-
     if (isTRUE(drop_null_coalesce)) {
       lines <- lines[!grepl("^`%\\|\\|%`\\s*<-", lines)]
     }
+    convert_roxygen_blocks(lines, keep_exports = keep_exports)
+  })
+  names(converted) <- files
 
-    lines <- convert_roxygen_blocks(lines, keep_exports = keep_exports)
-
-    if (length(header) > 0L) {
-      lines <- c(sprintf(header, fname), "", lines)
+  if (isTRUE(bundle)) {
+    bundled <- character(0L)
+    for (fname in files) {
+      bundled <- c(bundled, "", converted[[fname]], "")
     }
+    if (length(header) > 0L) {
+      bundled <- c(header, "", bundled)
+    }
+    out_path <- file.path(out_dir, bundle_file)
+    writeLines(bundled, out_path, useBytes = FALSE)
+    message("Wrote: ", out_path)
+    return(invisible(out_path))
+  }
 
+  out_paths <- character(length(files))
+  for (idx in seq_along(files)) {
+    fname <- files[idx]
+    lines <- converted[[fname]]
+    if (length(header) > 0L) {
+      lines <- c(header, "", lines)
+    }
     out_path <- file.path(out_dir, fname)
     writeLines(lines, out_path, useBytes = FALSE)
     message("Wrote: ", out_path)
+    out_paths[idx] <- out_path
   }
-  invisible(file.path(out_dir, files))
+  invisible(out_paths)
 }
 
 convert_roxygen_blocks <- function(lines, keep_exports = character(0L)) {
@@ -95,6 +118,5 @@ convert_roxygen_blocks <- function(lines, keep_exports = character(0L)) {
 }
 
 # Example usage:
-export_dualplot_module(src_dir = "R", out_dir = "module")
-# To strip ALL exports (including theme_monograph / par_monograph):
-# export_dualplot_module(src_dir = "R", out_dir = "module", keep_exports = character(0L))
+export_dualplot_module(src_dir = "R", out_dir = "module") # -> module/dualplot-module.R
+# export_dualplot_module(src_dir = "R", out_dir = "module", bundle = FALSE) # -> 4 files

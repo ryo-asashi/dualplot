@@ -22,6 +22,10 @@ check_ggplot2 <- function(call = sys.call(-1L)) {
 
 #' Draw Bar, Dot, and Waterfall Charts
 #'
+#' @description
+#' Renders vertical or horizontal bar charts, dot charts, and connected
+#' waterfall charts using either base graphics or \pkg{ggplot2}.
+#'
 #' @param to numeric vector or matrix (\code{nrow} categories by \code{ncol} groups) of end values.
 #' @param from numeric vector or matrix of start values (default \code{0}).
 #' @param ticks character vector of category tick labels (length \code{nrow(to)}).
@@ -83,7 +87,12 @@ draw_bars <- function(
   )
 }
 
+
 #' Draw Multi-Line Series
+#'
+#' @description
+#' Plots one or more line series (with optional overlaid points) using either
+#' base graphics or \pkg{ggplot2}.
 #'
 #' @param x vector of x-axis values (numeric, factor, or character).
 #' @param y numeric matrix or vector of y-values (\code{NROW(y) == length(x)}).
@@ -132,7 +141,12 @@ draw_lines <- function(
   )
 }
 
+
 #' Draw Scatter and Jitter Plots
+#'
+#' @description
+#' Plots 2D scatter points with optional color mapping and discrete axis
+#' labels using either base graphics or \pkg{ggplot2}.
 #'
 #' @param x,y numeric vectors of coordinates.
 #' @param middle numeric midpoint for diverging color themes (default \code{0}).
@@ -183,7 +197,12 @@ draw_points <- function(
   )
 }
 
+
 #' Draw 2D Surface / Heatmap Plots
+#'
+#' @description
+#' Visualizes a 2D numeric surface matrix over coordinates (with optional
+#' overlaid points) using either base graphics or \pkg{ggplot2}.
 #'
 #' @param x,y numeric vectors of grid coordinates.
 #' @param z numeric matrix of surface values (\code{length(x)} by \code{length(y)}).
@@ -236,10 +255,18 @@ draw_surface <- function(
   )
 }
 
+
 #' Draw Matrix Heatmaps
 #'
-#' @param z numeric matrix of values to plot.
-#' @param ticks character vector of row/column tick labels.
+#' @description
+#' Renders a 2D numeric matrix as a tiled heatmap. Following
+#' \code{\link[graphics]{image}()}, matrix rows are mapped to the x-axis and
+#' columns to the y-axis.
+#'
+#' @param z numeric matrix of values to plot (rows map to x, columns to y).
+#' @param xticks,yticks optional character vectors of tick labels for the x-axis
+#'   (rows) and y-axis (columns). Default to \code{rownames(z)} and \code{colnames(z)}.
+#' @param zlim optional numeric vector of length 2 for color scale limits.
 #' @param middle numeric midpoint for diverging color themes (default \code{0}).
 #' @param ... additional graphical parameters.
 #' @param main,sub,xlab,ylab optional plot titles and axis labels.
@@ -259,7 +286,7 @@ draw_surface <- function(
 #' @export
 #'
 draw_matrix <- function(
-    z, ticks = rownames(z), middle = 0, ...,
+    z, xticks = rownames(z), yticks = colnames(z), zlim = NULL, middle = 0, ...,
     main = NULL, sub = NULL, xlab = NULL, ylab = NULL,
     theme = NULL, legend = NULL, legend.title = NULL,
     engine = getOption("dualplot.engine", "graphics")
@@ -268,12 +295,18 @@ draw_matrix <- function(
   legend <- legend %||% TRUE
   fn <- if (engine == "graphics") draw_matrix_base else { check_ggplot2(); draw_matrix_gg }
   fn(
-    z = z, ticks = ticks, theme = theme, legend = legend, legend.title = legend.title,
+    z = z, xticks = xticks, yticks = yticks, zlim = zlim,
+    theme = theme, legend = legend, legend.title = legend.title,
     middle = middle, main = main, sub = sub, xlab = xlab, ylab = ylab, ...
   )
 }
 
+
 #' Draw Boxplots
+#'
+#' @description
+#' Draws vertical or horizontal box-and-whisker plots for a list of numeric
+#' vectors using either base graphics or \pkg{ggplot2}.
 #'
 #' @param x a named list of numeric vectors (one per category).
 #' @param horizontal logical; if \code{TRUE}, boxes are drawn horizontally.
@@ -309,6 +342,7 @@ draw_boxes <- function(
     horizontal = horizontal, main = main, sub = sub, xlab = xlab, ylab = ylab, ...
   )
 }
+
 
 #' Set or Get Global Options for dualplot
 #'
@@ -363,6 +397,7 @@ dualplot_options <- function(...) {
   names(old) <- sub("^dualplot\\.", "", names(old))
   invisible(old)
 }
+
 
 #' Monograph Visual Theme for ggplot2
 #'
@@ -428,6 +463,7 @@ theme_monograph <- function(
   )
   e1 + e2
 }
+
 
 #' Monograph Graphical Parameters for Base Graphics
 #'

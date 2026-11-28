@@ -68,7 +68,8 @@ draw_bars(
 Invisibly returns \code{NULL} for \code{"graphics"}, or a \code{"ggplot"} object for \code{"ggplot2"}.
 }
 \description{
-Draw Bar, Dot, and Waterfall Charts
+Renders vertical or horizontal bar charts, dot charts, and connected
+waterfall charts using either base graphics or \pkg{ggplot2}.
 }
 \examples{
 vals <- c(Age = 0.42, Income = -0.28, Tenure = 0.65, Region = -0.15)

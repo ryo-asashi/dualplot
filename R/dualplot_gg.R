@@ -522,26 +522,28 @@ draw_surface_gg <- function(
 }
 
 draw_matrix_gg <- function(
-    z, ticks = rownames(z), theme = NULL,
+    z, xticks = rownames(z), yticks = colnames(z), zlim = NULL, theme = NULL,
     legend = TRUE, legend.title = NULL, middle = 0,
     main = NULL, sub = NULL, xlab = NULL, ylab = NULL, ...
 ) {
-  m <- nrow(z)
-  ticks <- ticks %||% as.character(seq_len(m))
+  nr <- nrow(z)
+  nc <- ncol(z)
+  xticks <- xticks %||% as.character(seq_len(nr))
+  yticks <- yticks %||% as.character(seq_len(nc))
   xcol <- safe_col_name(xlab, "x")
   ycol <- safe_col_name(ylab, "y", xcol)
   zcol <- safe_col_name(legend.title, "z", c(xcol, ycol))
   grid <- expand.grid(
-    factor(ticks, levels = ticks),
-    factor(ticks, levels = ticks)
+    factor(xticks, levels = xticks),
+    factor(yticks, levels = yticks)
   )
   names(grid) <- c(xcol, ycol)
   grid[[zcol]] <- as.vector(z)
-  theme <- theme %||% "grayscale"
+  theme <- theme %||% getOption("colortheme.sequential", "grayscale")
 
   pl <- ggplot2::ggplot(grid, ggplot2::aes(x = .data[[xcol]], y = .data[[ycol]])) +
     layer_tile(mapping = ggplot2::aes(fill = .data[[zcol]]), ...) +
-    colortheme::scale_fill_theme(theme = theme, middle = middle) +
+    colortheme::scale_fill_theme(theme = theme, middle = middle, limits = zlim) +
     ggplot2::labs(title = main, subtitle = sub, x = xlab, y = ylab)
   apply_theme_and_legend(pl, legend = legend, legend.title = legend.title)
 }

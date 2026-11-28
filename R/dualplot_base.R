@@ -593,18 +593,20 @@ draw_surface_base <- function(
 
 
 draw_matrix_base <- function(
-    z, ticks = rownames(z), theme = NULL,
+    z, xticks = rownames(z), yticks = colnames(z), zlim = NULL, theme = NULL,
     legend = TRUE, legend.title = NULL, middle = 0,
     main = NULL, sub = NULL, xlab = NULL, ylab = NULL, ...
 ) {
-  m <- nrow(z)
-  ticks <- ticks %||% as.character(seq_len(m))
+  nr <- nrow(z)
+  nc <- ncol(z)
+  xticks <- xticks %||% as.character(seq_len(nr))
+  yticks <- yticks %||% as.character(seq_len(nc))
 
-  theme <- theme %||% "grayscale"
+  theme <- theme %||% getOption("colortheme.sequential", "grayscale")
   ct <- colortheme::colortheme(theme)
   palette <- ct$ramp(seq.int(0, 1, length.out = 256L))
 
-  zlim <- range(z, na.rm = TRUE)
+  zlim <- zlim %||% range(z, na.rm = TRUE)
   if (ct$type == "diverging") {
     zmax <- max(abs(zlim - middle))
     zlim <- c(-zmax, zmax) + middle
@@ -612,14 +614,14 @@ draw_matrix_base <- function(
 
   opar <- graphics::par(c("mai", "las"))
   on.exit(graphics::par(opar), add = TRUE)
-  mai <- adjust_left_margin(ticks)
+  mai <- adjust_left_margin(yticks)
   if (has_base_legend(as.vector(z), theme, legend, limits = zlim)) {
     mai <- adjust_legend_margin(legend, mai)
   }
   graphics::par(mai = mai, las = 1L)
 
   defaults <- list(
-    x = seq_len(m), y = seq_len(m), z = z, zlim = zlim,
+    x = seq_len(nr), y = seq_len(nc), z = z, zlim = zlim,
     fill = palette, col = NA, axes = FALSE,
     main = main, sub = sub, xlab = xlab %||% "", ylab = ylab %||% "",
     lty = 1L, lwd = 1L
@@ -632,14 +634,15 @@ draw_matrix_base <- function(
   img_allowed <- c("x", "y", "z", "col", "zlim", "xlim", "ylim", "axes", "xlab", "ylab", "main", "sub")
   do.call(graphics::image.default, args[names(args) %in% img_allowed])
 
-  at <- seq_len(m + 2L) - 1L
-  graphics::axis(1L, at = at, labels = c("", ticks, ""))
-  graphics::axis(2L, at = at, labels = c("", ticks, ""))
-  graphics::axis(3L, labels = FALSE, tick = TRUE, at = at, lwd.ticks = 0)
-  graphics::axis(4L, labels = FALSE, tick = TRUE, at = at, lwd.ticks = 0)
+  at_x <- seq_len(nr + 2L) - 1L
+  at_y <- seq_len(nc + 2L) - 1L
+  graphics::axis(1L, at = at_x, labels = c("", xticks, ""))
+  graphics::axis(2L, at = at_y, labels = c("", yticks, ""))
+  graphics::axis(3L, labels = FALSE, tick = TRUE, at = at_x, lwd.ticks = 0)
+  graphics::axis(4L, labels = FALSE, tick = TRUE, at = at_y, lwd.ticks = 0)
   if (!is.na(grid_col)) {
     graphics::abline(
-      v = seq_len(m) - 0.5, h = seq_len(m) - 0.5,
+      v = seq_len(nr) - 0.5, h = seq_len(nc) - 0.5,
       col = grid_col, lty = args$lty, lwd = args$lwd
     )
   }

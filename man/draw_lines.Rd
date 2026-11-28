@@ -52,7 +52,8 @@ draw_lines(
 Invisibly returns \code{NULL} for \code{"graphics"}, or a \code{"ggplot"} object for \code{"ggplot2"}.
 }
 \description{
-Draw Multi-Line Series
+Plots one or more line series (with optional overlaid points) using either
+base graphics or \pkg{ggplot2}.
 }
 \examples{
 x <- seq(0, 2 * pi, length.out = 50)

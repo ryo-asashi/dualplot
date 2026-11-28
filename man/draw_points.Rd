@@ -54,7 +54,8 @@ draw_points(
 Invisibly returns \code{NULL} for \code{"graphics"}, or a \code{"ggplot"} object for \code{"ggplot2"}.
 }
 \description{
-Draw Scatter and Jitter Plots
+Plots 2D scatter points with optional color mapping and discrete axis
+labels using either base graphics or \pkg{ggplot2}.
 }
 \examples{
 draw_points(

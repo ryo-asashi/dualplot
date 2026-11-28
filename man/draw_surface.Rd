@@ -53,7 +53,8 @@ draw_surface(
 Invisibly returns \code{NULL} for \code{"graphics"}, or a \code{"ggplot"} object for \code{"ggplot2"}.
 }
 \description{
-Draw 2D Surface / Heatmap Plots
+Visualizes a 2D numeric surface matrix over coordinates (with optional
+overlaid points) using either base graphics or \pkg{ggplot2}.
 }
 \examples{
 gx <- seq(-2, 2, length.out = 25)

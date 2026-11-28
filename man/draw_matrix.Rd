@@ -6,7 +6,9 @@
 \usage{
 draw_matrix(
   z,
-  ticks = rownames(z),
+  xticks = rownames(z),
+  yticks = colnames(z),
+  zlim = NULL,
   middle = 0,
   ...,
   main = NULL,
@@ -20,9 +22,12 @@ draw_matrix(
 )
 }
 \arguments{
-\item{z}{numeric matrix of values to plot.}
+\item{z}{numeric matrix of values to plot (rows map to x, columns to y).}
 
-\item{ticks}{character vector of row/column tick labels.}
+\item{xticks, yticks}{optional character vectors of tick labels for the x-axis
+(rows) and y-axis (columns). Default to \code{rownames(z)} and \code{colnames(z)}.}
+
+\item{zlim}{optional numeric vector of length 2 for color scale limits.}
 
 \item{middle}{numeric midpoint for diverging color themes (default \code{0}).}
 
@@ -42,7 +47,9 @@ draw_matrix(
 Invisibly returns \code{NULL} for \code{"graphics"}, or a \code{"ggplot"} object for \code{"ggplot2"}.
 }
 \description{
-Draw Matrix Heatmaps
+Renders a 2D numeric matrix as a tiled heatmap. Following
+\code{\link[graphics]{image}()}, matrix rows are mapped to the x-axis and
+columns to the y-axis.
 }
 \examples{
 cm <- cor(mtcars[, 1:5])

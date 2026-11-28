@@ -1,5 +1,4 @@
 # R/dualplot_aesthetics.R
-# Bidirectional aesthetic parameter translation and color manipulation
 
 dict_to_base_params <- c(
   colour    = "col",
@@ -12,6 +11,7 @@ dict_to_base_params <- c(
   subtitle  = "sub"
 )
 
+
 dict_to_gg_params <- c(
   col       = "colour",
   color     = "colour",
@@ -22,6 +22,7 @@ dict_to_gg_params <- c(
   lty       = "linetype",
   lwd       = "linewidth"
 )
+
 
 #' Translate and Merge Parameters for Base Graphics
 #'
@@ -64,6 +65,7 @@ cast_to_base_params <- function(
   out
 }
 
+
 #' Translate and Filter Parameters for ggplot2 Layers
 #'
 #' Converts base graphics parameter names in \code{dots} to standard ggplot2 aesthetics
@@ -98,6 +100,7 @@ cast_to_gg_params <- function(
   out
 }
 
+
 # Extract title/subtitle/xlab/ylab into a ggplot2::labs() object
 extract_gg_labs <- function(
     dots = list(), xlab = NULL, ylab = NULL, main = NULL, sub = NULL
@@ -114,6 +117,7 @@ extract_gg_labs <- function(
   if (!is.null(y)) args$y <- y
   do.call(ggplot2::labs, args)
 }
+
 
 #' Apply Alpha Transparency to Colors (Vectorized & NA-safe)
 #'

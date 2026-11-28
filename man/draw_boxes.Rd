@@ -42,7 +42,8 @@ draw_boxes(
 Invisibly returns \code{NULL} for \code{"graphics"}, or a \code{"ggplot"} object for \code{"ggplot2"}.
 }
 \description{
-Draw Boxplots
+Draws vertical or horizontal box-and-whisker plots for a list of numeric
+vectors using either base graphics or \pkg{ggplot2}.
 }
 \examples{
 groups <- split(iris$Sepal.Length, iris$Species)
