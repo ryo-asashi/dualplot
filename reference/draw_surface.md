@@ -6,8 +6,8 @@ Draw 2D Surface / Heatmap Plots
 
 ``` r
 draw_surface(
-  x,
-  y,
+  x = seq(0, 1, length.out = nrow(z)),
+  y = seq(0, 1, length.out = ncol(z)),
   z,
   zlim = NULL,
   middle = 0,

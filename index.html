@@ -128,55 +128,80 @@ img {
 <div class="sourceCode" id="cb2"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://github.com/ryo-asashi/dualplot" class="external-link">dualplot</a></span><span class="op">)</span></span>
 <span></span>
-<span><span class="va">effects</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span>Age <span class="op">=</span> <span class="fl">0.42</span>, Income <span class="op">=</span> <span class="op">-</span><span class="fl">0.60</span>, Tenure <span class="op">=</span> <span class="fl">0.68</span>, Region <span class="op">=</span> <span class="op">-</span><span class="fl">0.36</span><span class="op">)</span></span>
-<span><span class="va">cm</span> <span class="op">&lt;-</span> <span class="fu"><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cor</a></span><span class="op">(</span><span class="va">mtcars</span><span class="op">[</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">5</span><span class="op">]</span><span class="op">)</span></span>
-<span></span>
 <span><span class="co"># 1. Base R graphics (zero ggplot2 dependency)</span></span>
 <span><span class="va">old_par</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/par_monograph.html">par_monograph</a></span><span class="op">(</span>mfrow <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/c.html" class="external-link">c</a></span><span class="op">(</span><span class="fl">1</span>, <span class="fl">2</span><span class="op">)</span><span class="op">)</span></span>
 <span><span class="fu"><a href="reference/draw_bars.html">draw_bars</a></span><span class="op">(</span></span>
-<span>  <span class="va">effects</span>,</span>
-<span>  theme <span class="op">=</span> <span class="st">"Zissou 1"</span>,</span>
-<span>  xlab <span class="op">=</span> <span class="st">"Contribution"</span>,</span>
-<span>  legend <span class="op">=</span> <span class="st">"right"</span>,</span>
-<span>  legend.title <span class="op">=</span> <span class="st">"Effect"</span>,</span>
+<span>  <span class="va">mtcars</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">5</span>, <span class="st">"disp"</span>, drop <span class="op">=</span> <span class="cn">FALSE</span><span class="op">]</span>,</span>
+<span>  horizontal <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  main <span class="op">=</span> <span class="st">"mtcars - barplot"</span>,</span>
 <span>  engine <span class="op">=</span> <span class="st">"graphics"</span></span>
+<span></span>
 <span><span class="op">)</span></span>
 <span><span class="fu"><a href="reference/draw_matrix.html">draw_matrix</a></span><span class="op">(</span></span>
-<span>  <span class="va">cm</span>,</span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cor</a></span><span class="op">(</span><span class="va">mtcars</span><span class="op">[</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">5</span><span class="op">]</span><span class="op">)</span>,</span>
 <span>  theme <span class="op">=</span> <span class="st">"Cividis"</span>,</span>
-<span>  xlab <span class="op">=</span> <span class="st">"Correlation"</span>,</span>
-<span>  legend <span class="op">=</span> <span class="st">"right"</span>,</span>
-<span>  legend.title <span class="op">=</span> <span class="st">"Corr"</span>,</span>
+<span>  main <span class="op">=</span> <span class="st">"mtcars - heatmap"</span>,</span>
+<span>  legend.title <span class="op">=</span> <span class="st">"corr"</span>,</span>
 <span>  engine <span class="op">=</span> <span class="st">"graphics"</span></span>
 <span><span class="op">)</span></span></code></pre></div>
 <p><img src="reference/figures/README-example-1.png" width="100%"></p>
 <div class="sourceCode" id="cb3"><pre class="downlit sourceCode r">
-<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span><span class="va">old_par</span><span class="op">)</span></span></code></pre></div>
+<code class="sourceCode R"><span><span class="fu"><a href="reference/draw_surface.html">draw_surface</a></span><span class="op">(</span></span>
+<span>  z <span class="op">=</span> <span class="va">volcano</span>,</span>
+<span>  theme <span class="op">=</span> <span class="st">"mako"</span>,</span>
+<span>  main <span class="op">=</span> <span class="st">"volcano - surface"</span>,</span>
+<span>  legend.title <span class="op">=</span> <span class="st">"z"</span>,</span>
+<span>  engine <span class="op">=</span> <span class="st">"graphics"</span></span>
+<span><span class="op">)</span></span>
+<span><span class="fu"><a href="reference/draw_boxes.html">draw_boxes</a></span><span class="op">(</span></span>
+<span>  <span class="va">iris</span>,</span>
+<span>  main <span class="op">=</span> <span class="st">"iris - boxplot"</span>,</span>
+<span>  horizontal <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  engine <span class="op">=</span> <span class="st">"graphics"</span></span>
+<span><span class="op">)</span></span></code></pre></div>
+<p><img src="reference/figures/README-example-2.png" width="100%"></p>
 <div class="sourceCode" id="cb4"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="fu"><a href="https://rdrr.io/r/graphics/par.html" class="external-link">par</a></span><span class="op">(</span><span class="va">old_par</span><span class="op">)</span></span></code></pre></div>
+<div class="sourceCode" id="cb5"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># 2. Switch seamlessly to ggplot2</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://ggplot2.tidyverse.org" class="external-link">ggplot2</a></span><span class="op">)</span></span>
 <span><span class="co">#&gt; Warning: package 'ggplot2' was built under R version 4.5.3</span></span>
 <span><span class="kw"><a href="https://rdrr.io/r/base/library.html" class="external-link">library</a></span><span class="op">(</span><span class="va"><a href="https://patchwork.data-imaginist.com" class="external-link">patchwork</a></span><span class="op">)</span></span>
 <span><span class="va">p1</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/draw_bars.html">draw_bars</a></span><span class="op">(</span></span>
-<span>  <span class="va">effects</span>,</span>
-<span>  theme <span class="op">=</span> <span class="st">"Zissou 1"</span>,</span>
-<span>  xlab <span class="op">=</span> <span class="st">"Contribution"</span>,</span>
-<span>  legend <span class="op">=</span> <span class="st">"right"</span>,</span>
-<span>  legend.title <span class="op">=</span> <span class="st">"Effect"</span>,</span>
+<span>  <span class="va">mtcars</span><span class="op">[</span><span class="fl">1</span><span class="op">:</span><span class="fl">5</span>, <span class="st">"disp"</span>, drop <span class="op">=</span> <span class="cn">FALSE</span><span class="op">]</span>,</span>
+<span>  horizontal <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  main <span class="op">=</span> <span class="st">"mtcars - barplot"</span>,</span>
 <span>  engine <span class="op">=</span> <span class="st">"ggplot2"</span></span>
 <span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="reference/theme_monograph.html">theme_monograph</a></span><span class="op">(</span>grid.type <span class="op">=</span> <span class="st">"x"</span><span class="op">)</span></span>
 <span><span class="va">p2</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/draw_matrix.html">draw_matrix</a></span><span class="op">(</span></span>
-<span>  <span class="va">cm</span>,</span>
+<span>  <span class="fu"><a href="https://rdrr.io/r/stats/cor.html" class="external-link">cor</a></span><span class="op">(</span><span class="va">mtcars</span><span class="op">[</span>, <span class="fl">1</span><span class="op">:</span><span class="fl">5</span><span class="op">]</span><span class="op">)</span>,</span>
 <span>  theme <span class="op">=</span> <span class="st">"Cividis"</span>,</span>
-<span>  xlab <span class="op">=</span> <span class="st">"Correlation"</span>,</span>
-<span>  legend <span class="op">=</span> <span class="st">"right"</span>,</span>
-<span>  legend.title <span class="op">=</span> <span class="st">"Corr"</span>,</span>
+<span>  main <span class="op">=</span> <span class="st">"mtcars - heatmap"</span>,</span>
+<span>  legend.title <span class="op">=</span> <span class="st">"corr"</span>,</span>
 <span>  engine <span class="op">=</span> <span class="st">"ggplot2"</span></span>
 <span><span class="op">)</span> <span class="op">+</span></span>
 <span>  <span class="fu"><a href="reference/theme_monograph.html">theme_monograph</a></span><span class="op">(</span><span class="op">)</span></span>
 <span><span class="va">p1</span> <span class="op">+</span> <span class="va">p2</span></span></code></pre></div>
 <p><img src="reference/figures/README-example-gg-1.png" width="100%"></p>
+<div class="sourceCode" id="cb6"><pre class="downlit sourceCode r">
+<code class="sourceCode R"><span><span class="va">p3</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/draw_surface.html">draw_surface</a></span><span class="op">(</span></span>
+<span>  z <span class="op">=</span> <span class="va">volcano</span>,</span>
+<span>  theme <span class="op">=</span> <span class="st">"mako"</span>,</span>
+<span>  main <span class="op">=</span> <span class="st">"volcano - surface"</span>,</span>
+<span>  legend.title <span class="op">=</span> <span class="st">"z"</span>,</span>
+<span>  engine <span class="op">=</span> <span class="st">"ggplot2"</span></span>
+<span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="reference/theme_monograph.html">theme_monograph</a></span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="va">p4</span> <span class="op">&lt;-</span> <span class="fu"><a href="reference/draw_boxes.html">draw_boxes</a></span><span class="op">(</span></span>
+<span>  <span class="va">iris</span>,</span>
+<span>  main <span class="op">=</span> <span class="st">"iris - boxplot"</span>,</span>
+<span>  horizontal <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  engine <span class="op">=</span> <span class="st">"ggplot2"</span></span>
+<span><span class="op">)</span> <span class="op">+</span></span>
+<span>  <span class="fu"><a href="reference/theme_monograph.html">theme_monograph</a></span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="va">p3</span> <span class="op">+</span> <span class="va">p4</span></span></code></pre></div>
+<p><img src="reference/figures/README-example-gg-2.png" width="100%"></p>
 </div>
 <div class="section level2">
 <h2 id="global-options--styling">Global Options &amp; Styling<a class="anchor" aria-label="anchor" href="#global-options--styling"></a>

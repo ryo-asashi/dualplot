@@ -31,8 +31,9 @@ graphical parameters.
 
 ``` r
 old_par <- par_monograph()
-dat <- stats::setNames(-5:5, LETTERS[1:11])
-draw_bars(dat, theme = "azurerose", xlab = "Effect")
+plot(cars, main = "cars")
 
-graphics::par(old_par)
+boxplot(Petal.Length ~ Species, iris, horizontal = TRUE, main = "iris")
+
+par(old_par)
 ```
