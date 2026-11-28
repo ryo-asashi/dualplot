@@ -36,8 +36,15 @@ background, crisp dark border, optional grid lines, and serif typography.
 }
 \examples{
 if (requireNamespace("ggplot2", quietly = TRUE)) {
-  dat <- stats::setNames(-5:5, LETTERS[1:11])
-  draw_bars(dat, theme = "azurerose", engine = "ggplot2") +
+  ggplot2::ggplot(cars, ggplot2::aes(speed, dist)) +
+    ggplot2::geom_point(size = 2) +
+    ggplot2::labs(title = "cars") +
+    theme_monograph(grid.type = "xy")
+}
+if (requireNamespace("ggplot2", quietly = TRUE)) {
+  ggplot2::ggplot(iris, ggplot2::aes(Petal.Length, Species)) +
+    ggplot2::geom_boxplot() +
+    ggplot2::labs(title = "iris") +
     theme_monograph(grid.type = "x")
 }
 }

@@ -49,30 +49,43 @@ All six plotting primitives share a consistent interface (`theme`,
 ``` r
 library(dualplot)
 
-effects <- c(Age = 0.42, Income = -0.60, Tenure = 0.68, Region = -0.36)
-cm <- cor(mtcars[, 1:5])
-
 # 1. Base R graphics (zero ggplot2 dependency)
 old_par <- par_monograph(mfrow = c(1, 2))
 draw_bars(
-  effects,
-  theme = "Zissou 1",
-  xlab = "Contribution",
-  legend = "right",
-  legend.title = "Effect",
+  mtcars[1:5, "disp", drop = FALSE],
+  horizontal = FALSE,
+  main = "mtcars - barplot",
   engine = "graphics"
+
 )
 draw_matrix(
-  cm,
+  cor(mtcars[, 1:5]),
   theme = "Cividis",
-  xlab = "Correlation",
-  legend = "right",
-  legend.title = "Corr",
+  main = "mtcars - heatmap",
+  legend.title = "corr",
   engine = "graphics"
 )
 ```
 
 <img src="man/figures/README-example-1.png" width="100%" />
+
+``` r
+draw_surface(
+  z = volcano,
+  theme = "mako",
+  main = "volcano - surface",
+  legend.title = "z",
+  engine = "graphics"
+)
+draw_boxes(
+  iris,
+  main = "iris - boxplot",
+  horizontal = FALSE,
+  engine = "graphics"
+)
+```
+
+<img src="man/figures/README-example-2.png" width="100%" />
 
 ``` r
 par(old_par)
@@ -84,20 +97,17 @@ library(ggplot2)
 #> Warning: package 'ggplot2' was built under R version 4.5.3
 library(patchwork)
 p1 <- draw_bars(
-  effects,
-  theme = "Zissou 1",
-  xlab = "Contribution",
-  legend = "right",
-  legend.title = "Effect",
+  mtcars[1:5, "disp", drop = FALSE],
+  horizontal = FALSE,
+  main = "mtcars - barplot",
   engine = "ggplot2"
 ) +
   theme_monograph(grid.type = "x")
 p2 <- draw_matrix(
-  cm,
+  cor(mtcars[, 1:5]),
   theme = "Cividis",
-  xlab = "Correlation",
-  legend = "right",
-  legend.title = "Corr",
+  main = "mtcars - heatmap",
+  legend.title = "corr",
   engine = "ggplot2"
 ) +
   theme_monograph()
@@ -105,6 +115,27 @@ p1 + p2
 ```
 
 <img src="man/figures/README-example-gg-1.png" width="100%" />
+
+``` r
+p3 <- draw_surface(
+  z = volcano,
+  theme = "mako",
+  main = "volcano - surface",
+  legend.title = "z",
+  engine = "ggplot2"
+) +
+  theme_monograph()
+p4 <- draw_boxes(
+  iris,
+  main = "iris - boxplot",
+  horizontal = FALSE,
+  engine = "ggplot2"
+) +
+  theme_monograph()
+p3 + p4
+```
+
+<img src="man/figures/README-example-gg-2.png" width="100%" />
 
 ## Global Options & Styling
 

@@ -1,13 +1,14 @@
 # R/dualplot_gg.R
-# Internal ggplot2 rendering primitives
 
 if (getRversion() >= "2.15.1") {
   utils::globalVariables(".data")
 }
 
+
 gg_common_params <- c(
   "na.rm", "show.legend", "inherit.aes", "key_glyph", "position"
 )
+
 
 make_gg_layer <- function(geom_name, allowed_aes) {
   allowed <- unique(c(allowed_aes, gg_common_params))
@@ -169,6 +170,13 @@ layer_hline <- function(yintercept = 0, scale_lwd = 0.5, ...) {
   do.call(ggplot2::geom_hline, args)
 }
 
+safe_col_name <- function(lbl, fallback, reserved = character(0L)) {
+  if (!is.character(lbl) || length(lbl) != 1L || !nzchar(lbl) || lbl %in% reserved) {
+    return(fallback)
+  }
+  lbl
+}
+
 apply_theme_and_legend <- function(
     pl, legend = TRUE, legend.on = "fill", legend.title = NULL
 ) {
@@ -176,13 +184,13 @@ apply_theme_and_legend <- function(
   if (!is.null(gg_th)) {
     pl <- pl + gg_th
   }
-  if (!is.null(legend.title)) {
-    pl <- pl + ggplot2::labs(
-      fill = if ("fill" %in% legend.on) legend.title,
-      color = if (any(c("color", "colour") %in% legend.on)) legend.title
-    )
+  lab_args <- list()
+  if ("fill" %in% legend.on) lab_args["fill"] <- list(legend.title)
+  if (any(c("color", "colour") %in% legend.on)) lab_args["color"] <- list(legend.title)
+  if (length(lab_args) > 0L) {
+    pl <- pl + do.call(ggplot2::labs, lab_args)
   }
-  if (isFALSE(legend)) {
+  if (isFALSE(legend) || is.null(legend)) {
     return(pl + ggplot2::theme(legend.position = "none"))
   }
   if (is.character(legend) && length(legend) == 1L) {
@@ -231,6 +239,11 @@ draw_bars_gg <- function(
   g_names <- colnames(to) %||% as.character(seq_len(m))
   cat_levels <- if (horizontal) rev(ticks) else ticks
 
+  cat_lbl <- if (horizontal) ylab else xlab
+  val_lbl <- if (horizontal) xlab else ylab
+  cat_col <- safe_col_name(cat_lbl, "category", c("group", "from", "diff", ".cval"))
+  val_col <- safe_col_name(val_lbl, "to", c("group", "from", "diff", ".cval", cat_col))
+
   df <- data.frame(
     category = factor(rep(ticks, times = m), levels = cat_levels),
     group    = factor(rep(g_names, each = n), levels = g_names),
@@ -239,8 +252,11 @@ draw_bars_gg <- function(
     diff     = as.vector(to - from),
     stringsAsFactors = FALSE
   )
+  names(df)[c(1L, 4L)] <- c(cat_col, val_col)
 
-  use_theme <- !is.null(theme)
+  has_const_aes <- (type == "bar" && !is.null(dots$fill)) ||
+                   (type == "dot" && !is.null(dots$colour))
+  use_theme <- !is.null(theme) && !has_const_aes
   if (use_theme) {
     ct <- colortheme::colortheme(theme)
     cval <- theme.values %||% (if (m > 1L) df$group else df$diff)
@@ -248,9 +264,9 @@ draw_bars_gg <- function(
   }
 
   pl <- if (horizontal) {
-    ggplot2::ggplot(df, ggplot2::aes(x = .data[["to"]], y = .data[["category"]]))
+    ggplot2::ggplot(df, ggplot2::aes(x = .data[[val_col]], y = .data[[cat_col]]))
   } else {
-    ggplot2::ggplot(df, ggplot2::aes(x = .data[["category"]], y = .data[["to"]]))
+    ggplot2::ggplot(df, ggplot2::aes(x = .data[[cat_col]], y = .data[[val_col]]))
   }
 
   if (!is.null(vline)) {
@@ -266,23 +282,28 @@ draw_bars_gg <- function(
     w <- width %||% (if (connect) 0.6 else 0.9)
     if (connect && m == 1L) {
       hw <- w / 2
-      df$idx <- as.integer(df$category)
+      df$idx <- as.integer(df[[cat_col]])
       df$cmin <- df$idx - hw
       df$cmax <- df$idx + hw
 
       rect_aes <- if (horizontal) {
         ggplot2::aes(
-          xmin = .data[["from"]], xmax = .data[["to"]],
+          xmin = .data[["from"]], xmax = .data[[val_col]],
           ymin = .data[["cmin"]], ymax = .data[["cmax"]]
         )
       } else {
         ggplot2::aes(
           xmin = .data[["cmin"]], xmax = .data[["cmax"]],
-          ymin = .data[["from"]], ymax = .data[["to"]]
+          ymin = .data[["from"]], ymax = .data[[val_col]]
         )
       }
-      if (use_theme) rect_aes$fill <- ggplot2::aes(fill = .data[[".cval"]])[[1L]]
-      pl <- pl + layer_rect(mapping = rect_aes, data = df, ...)
+      rect_args <- list(mapping = rect_aes, data = df)
+      if (use_theme) {
+        rect_args$mapping$fill <- ggplot2::aes(fill = .data[[".cval"]])[[1L]]
+      } else if (is.null(dots$fill)) {
+        rect_args$fill <- "gray35"
+      }
+      pl <- pl + do.call(layer_rect, c(rect_args, list(...)))
 
       if (n > 1L) {
         seg_df <- df[-n, , drop = FALSE]
@@ -295,7 +316,7 @@ draw_bars_gg <- function(
           seg_df$c_next <- df$cmin[-1L]
           pl <- pl + layer_linerange(
             mapping = ggplot2::aes(
-              x = .data[["to"]], ymin = .data[["c_next"]], ymax = .data[["cmax"]]
+              x = .data[[val_col]], ymin = .data[["c_next"]], ymax = .data[["cmax"]]
             ),
             data = seg_df, colour = seg_col, linetype = seg_lty, linewidth = seg_lwd
           )
@@ -304,7 +325,7 @@ draw_bars_gg <- function(
           pl <- pl + ggplot2::geom_segment(
             mapping = ggplot2::aes(
               x = .data[["cmin"]], xend = .data[["c_next"]],
-              y = .data[["to"]],   yend = .data[["to"]]
+              y = .data[[val_col]], yend = .data[[val_col]]
             ),
             data = seg_df, colour = seg_col, linetype = seg_lty, linewidth = seg_lwd
           )
@@ -315,26 +336,26 @@ draw_bars_gg <- function(
       if (use_theme) bar_aes$fill <- ggplot2::aes(fill = .data[[".cval"]])[[1L]]
       pos <- if (m > 1L) ggplot2::position_dodge(width = w) else "identity"
       col_args <- list(mapping = bar_aes, position = pos, width = w)
-      if (!use_theme && is.null(dots$fill)) col_args$fill <- "gray65"
+      if (!use_theme && is.null(dots$fill)) col_args$fill <- "gray35"
       pl <- pl + do.call(layer_col, c(col_args, list(...)))
     }
     if (use_theme) {
-      pl <- pl + colortheme::scale_fill_theme(theme = ct, middle = middle)
+      pl <- pl + colortheme::scale_fill_theme(theme = ct, discrete = is_discrete(df$.cval), middle = middle)
     }
   } else {
     w <- width %||% 0.6
     pos <- if (m > 1L) ggplot2::position_dodge(width = w) else "identity"
     dot_aes <- if (horizontal) {
-      ggplot2::aes(xmin = .data[["from"]], xmax = .data[["to"]], y = .data[["category"]], group = .data[["group"]])
+      ggplot2::aes(xmin = .data[["from"]], xmax = .data[[val_col]], y = .data[[cat_col]], group = .data[["group"]])
     } else {
-      ggplot2::aes(x = .data[["category"]], ymin = .data[["from"]], ymax = .data[["to"]], group = .data[["group"]])
+      ggplot2::aes(x = .data[[cat_col]], ymin = .data[["from"]], ymax = .data[[val_col]], group = .data[["group"]])
     }
     if (use_theme) dot_aes$colour <- ggplot2::aes(colour = .data[[".cval"]])[[1L]]
     dot_args <- list(mapping = dot_aes, position = pos)
     if (!use_theme && is.null(dots$colour)) dot_args$colour <- "gray35"
     pl <- pl + do.call(layer_dotchart, c(dot_args, list(...)))
     if (use_theme) {
-      pl <- pl + colortheme::scale_color_theme(theme = ct, middle = middle)
+      pl <- pl + colortheme::scale_color_theme(theme = ct, discrete = is_discrete(df$.cval), middle = middle)
     }
   }
 
@@ -350,7 +371,7 @@ draw_bars_gg <- function(
   apply_theme_and_legend(
     pl,
     legend = legend,
-    legend.on = if (type == "bar") "fill" else "color",
+    legend.on = if (use_theme) (if (type == "bar") "fill" else "color") else character(0L),
     legend.title = legend.title
   )
 }
@@ -361,15 +382,18 @@ draw_lines_gg <- function(
     discrete = NULL, limits = NULL, points = NULL,
     main = NULL, sub = NULL, xlab = NULL, ylab = NULL, ...
 ) {
+  dots <- cast_to_gg_params(list(...))
   y <- as.matrix(y)
   m <- ncol(y)
   discrete <- discrete %||% is_discrete(x)
   g_names <- colnames(y) %||% paste0("series_", seq_len(m))
   x_col <- if (discrete) factor(x, levels = unique(as.character(x))) else x
 
-  use_theme <- !is.null(theme)
+  use_theme <- !is.null(theme) && is.null(dots$colour)
   cvals <- if (use_theme) (theme.values %||% factor(g_names, levels = g_names)) else NULL
 
+  xcol <- safe_col_name(xlab, "x", c("group", ".cval"))
+  ycol <- safe_col_name(ylab, "y", c("group", ".cval", xcol))
   df_list <- lapply(seq_len(m), function(j) {
     out <- data.frame(
       x = x_col,
@@ -377,6 +401,7 @@ draw_lines_gg <- function(
       group = factor(g_names[j], levels = g_names),
       stringsAsFactors = FALSE
     )
+    names(out)[1:2] <- c(xcol, ycol)
     if (use_theme) out$.cval <- cvals[j]
     out
   })
@@ -385,7 +410,7 @@ draw_lines_gg <- function(
   line_aes <- ggplot2::aes(group = .data[["group"]])
   if (use_theme) line_aes$colour <- ggplot2::aes(colour = .data[[".cval"]])[[1L]]
 
-  pl <- ggplot2::ggplot(df, ggplot2::aes(x = .data[["x"]], y = .data[["y"]])) +
+  pl <- ggplot2::ggplot(df, ggplot2::aes(x = .data[[xcol]], y = .data[[ycol]])) +
     layer_line(mapping = line_aes, ...)
 
   if (discrete) {
@@ -397,7 +422,8 @@ draw_lines_gg <- function(
   if (!is.null(points) && nrow(points) > 0L) {
     pdf <- points
     if (discrete) pdf$x <- factor(pdf$x, levels = levels(x_col))
-    pt_aes <- ggplot2::aes(x = .data[["x"]], y = .data[["y"]])
+    names(pdf)[match(c("x", "y"), names(pdf))] <- c(xcol, ycol)
+    pt_aes <- ggplot2::aes(x = .data[[xcol]], y = .data[[ycol]])
     if (use_theme && ".cval" %in% names(pdf)) {
       pt_aes$colour <- ggplot2::aes(colour = .data[[".cval"]])[[1L]]
     }
@@ -405,7 +431,7 @@ draw_lines_gg <- function(
   }
 
   if (use_theme) {
-    pl <- pl + colortheme::scale_color_theme(theme = theme)
+    pl <- pl + colortheme::scale_color_theme(theme = theme, discrete = is_discrete(df$.cval))
   }
   if (!is.null(limits)) {
     pl <- pl + ggplot2::coord_cartesian(ylim = limits)
@@ -414,7 +440,7 @@ draw_lines_gg <- function(
   apply_theme_and_legend(
     pl,
     legend = legend,
-    legend.on = "color",
+    legend.on = if (use_theme) "color" else character(0L),
     legend.title = legend.title
   )
 }
@@ -425,19 +451,28 @@ draw_points_gg <- function(
     xticks = NULL, yticks = NULL, xlim = NULL, ylim = NULL,
     overlay = FALSE, main = NULL, sub = NULL, xlab = NULL, ylab = NULL, ...
 ) {
-  x_val <- if (!is.null(xticks)) factor(xticks[x], levels = xticks) else x
-  y_val <- if (!is.null(yticks)) factor(yticks[y], levels = yticks) else y
-  df <- data.frame(x = x_val, y = y_val)
+  xcol <- safe_col_name(xlab, "x", ".cval")
+  ycol <- safe_col_name(ylab, "y", c(".cval", xcol))
+  dots <- cast_to_gg_params(list(...))
+  df <- stats::setNames(data.frame(x, y), c(xcol, ycol))
 
-  use_theme <- !is.null(theme) && !is.null(theme.values)
+  use_theme <- !is.null(theme) && !is.null(theme.values) && is.null(dots$colour)
   if (use_theme) df$.cval <- theme.values
 
   pt_aes <- if (use_theme) ggplot2::aes(colour = .data[[".cval"]]) else ggplot2::aes()
-  pl <- ggplot2::ggplot(df, ggplot2::aes(x = .data[["x"]], y = .data[["y"]])) +
+  pl <- ggplot2::ggplot(df, ggplot2::aes(x = .data[[xcol]], y = .data[[ycol]])) +
     layer_point(mapping = pt_aes, ...)
 
+  if (!is.null(xticks)) {
+    pl <- pl + ggplot2::scale_x_continuous(breaks = seq_along(xticks), labels = xticks)
+    xlim <- xlim %||% c(0.5, length(xticks) + 0.5)
+  }
+  if (!is.null(yticks)) {
+    pl <- pl + ggplot2::scale_y_continuous(breaks = seq_along(yticks), labels = yticks)
+    ylim <- ylim %||% c(0.5, length(yticks) + 0.5)
+  }
   if (use_theme) {
-    pl <- pl + colortheme::scale_color_theme(theme = theme, middle = middle)
+    pl <- pl + colortheme::scale_color_theme(theme = theme, discrete = is_discrete(df$.cval), middle = middle)
   }
   if (!is.null(xlim) || !is.null(ylim)) {
     pl <- pl + ggplot2::coord_cartesian(xlim = xlim, ylim = ylim)
@@ -446,7 +481,7 @@ draw_points_gg <- function(
   apply_theme_and_legend(
     pl,
     legend = legend,
-    legend.on = "color",
+    legend.on = if (use_theme) "color" else character(0L),
     legend.title = legend.title
   )
 }
@@ -456,27 +491,34 @@ draw_surface_gg <- function(
     zlim = NULL, middle = 0, xticks = NULL, yticks = NULL, points = NULL,
     main = NULL, sub = NULL, xlab = NULL, ylab = NULL, ...
 ) {
-  grid <- expand.grid(x = x, y = y)
-  grid$z <- as.vector(z)
-  if (!is.null(xticks)) grid$x <- factor(xticks[grid$x], levels = xticks)
-  if (!is.null(yticks)) grid$y <- factor(yticks[grid$y], levels = yticks)
+  xcol <- safe_col_name(xlab, "x")
+  ycol <- safe_col_name(ylab, "y", xcol)
+  zcol <- safe_col_name(legend.title, "z", c(xcol, ycol))
+  grid <- expand.grid(x, y)
+  names(grid) <- c(xcol, ycol)
+  grid[[zcol]] <- as.vector(z)
 
-  use_theme <- theme %||% getOption("colortheme.diverging", "azurerose")
-  pl <- ggplot2::ggplot(grid, ggplot2::aes(x = .data[["x"]], y = .data[["y"]])) +
-    layer_raster(mapping = ggplot2::aes(fill = .data[["z"]]), ...) +
-    colortheme::scale_fill_theme(theme = use_theme, middle = middle, limits = zlim)
+  theme <- theme %||% getOption("colortheme.diverging", "azurerose")
+  pl <- ggplot2::ggplot(grid, ggplot2::aes(x = .data[[xcol]], y = .data[[ycol]])) +
+    layer_raster(mapping = ggplot2::aes(fill = .data[[zcol]]), ...) +
+    colortheme::scale_fill_theme(theme = theme, middle = middle, limits = zlim)
 
+  if (!is.null(xticks)) {
+    pl <- pl + ggplot2::scale_x_continuous(breaks = seq_along(xticks), labels = xticks)
+  }
+  if (!is.null(yticks)) {
+    pl <- pl + ggplot2::scale_y_continuous(breaks = seq_along(yticks), labels = yticks)
+  }
   if (!is.null(points) && nrow(points) > 0L) {
     pdf <- points
-    if (!is.null(xticks)) pdf$x <- factor(xticks[pdf$x], levels = xticks)
-    if (!is.null(yticks)) pdf$y <- factor(yticks[pdf$y], levels = yticks)
+    names(pdf)[match(c("x", "y"), names(pdf))] <- c(xcol, ycol)
     pl <- pl + layer_point(
-      mapping = ggplot2::aes(x = .data[["x"]], y = .data[["y"]]),
+      mapping = ggplot2::aes(x = .data[[xcol]], y = .data[[ycol]]),
       data = pdf, ...
     )
   }
   pl <- pl + ggplot2::labs(title = main, subtitle = sub, x = xlab, y = ylab)
-  apply_theme_and_legend(pl, legend = legend, legend.title = legend.title)
+  apply_theme_and_legend(pl, legend = legend, legend.on = "fill", legend.title = legend.title)
 }
 
 draw_matrix_gg <- function(
@@ -486,16 +528,20 @@ draw_matrix_gg <- function(
 ) {
   m <- nrow(z)
   ticks <- ticks %||% as.character(seq_len(m))
+  xcol <- safe_col_name(xlab, "x")
+  ycol <- safe_col_name(ylab, "y", xcol)
+  zcol <- safe_col_name(legend.title, "z", c(xcol, ycol))
   grid <- expand.grid(
-    x = factor(ticks, levels = ticks),
-    y = factor(ticks, levels = ticks)
+    factor(ticks, levels = ticks),
+    factor(ticks, levels = ticks)
   )
-  grid$z <- as.vector(z)
-  use_theme <- theme %||% getOption("colortheme.sequential", "grayscale")
+  names(grid) <- c(xcol, ycol)
+  grid[[zcol]] <- as.vector(z)
+  theme <- theme %||% "grayscale"
 
-  pl <- ggplot2::ggplot(grid, ggplot2::aes(x = .data[["x"]], y = .data[["y"]])) +
-    layer_tile(mapping = ggplot2::aes(fill = .data[["z"]]), ...) +
-    colortheme::scale_fill_theme(theme = use_theme, middle = middle) +
+  pl <- ggplot2::ggplot(grid, ggplot2::aes(x = .data[[xcol]], y = .data[[ycol]])) +
+    layer_tile(mapping = ggplot2::aes(fill = .data[[zcol]]), ...) +
+    colortheme::scale_fill_theme(theme = theme, middle = middle) +
     ggplot2::labs(title = main, subtitle = sub, x = xlab, y = ylab)
   apply_theme_and_legend(pl, legend = legend, legend.title = legend.title)
 }
@@ -508,16 +554,23 @@ draw_boxes_gg <- function(
   x <- as.list(x)
   keep <- vapply(x, function(v) is.numeric(v) || is.logical(v), logical(1L))
   x <- lapply(x[keep], as.numeric)
+  dots <- cast_to_gg_params(list(...))
   nms <- names(x) %||% as.character(seq_along(x))
-  use_theme <- !is.null(theme)
+  use_theme <- !is.null(theme) && is.null(dots$fill)
   cvals <- if (use_theme) (theme.values %||% factor(nms, levels = nms)) else NULL
   cat_levels <- if (horizontal) rev(nms) else nms
+
+  cat_lbl <- if (horizontal) ylab else xlab
+  val_lbl <- if (horizontal) xlab else ylab
+  cat_col <- safe_col_name(cat_lbl, "category", ".cval")
+  val_col <- safe_col_name(val_lbl, "value", c(".cval", cat_col))
 
   df_list <- lapply(seq_along(x), function(i) {
     out <- data.frame(
       category = factor(rep(nms[i], length(x[[i]])), levels = cat_levels),
       value = x[[i]]
     )
+    names(out) <- c(cat_col, val_col)
     if (use_theme) out$.cval <- cvals[i]
     out
   })
@@ -525,16 +578,21 @@ draw_boxes_gg <- function(
 
   box_aes <- if (use_theme) ggplot2::aes(fill = .data[[".cval"]]) else ggplot2::aes()
   pl <- if (horizontal) {
-    ggplot2::ggplot(df, ggplot2::aes(x = .data[["value"]], y = .data[["category"]])) +
+    ggplot2::ggplot(df, ggplot2::aes(x = .data[[val_col]], y = .data[[cat_col]])) +
       layer_boxplot(mapping = box_aes, ...)
   } else {
-    ggplot2::ggplot(df, ggplot2::aes(x = .data[["category"]], y = .data[["value"]])) +
+    ggplot2::ggplot(df, ggplot2::aes(x = .data[[cat_col]], y = .data[[val_col]])) +
       layer_boxplot(mapping = box_aes, ...)
   }
 
   if (use_theme) {
-    pl <- pl + colortheme::scale_fill_theme(theme = theme)
+    pl <- pl + colortheme::scale_fill_theme(theme = theme, discrete = is_discrete(df$.cval))
   }
   pl <- pl + ggplot2::labs(title = main, subtitle = sub, x = xlab, y = ylab)
-  apply_theme_and_legend(pl, legend = legend, legend.title = legend.title)
+  apply_theme_and_legend(
+    pl,
+    legend = legend,
+    legend.on = if (use_theme) "fill" else character(0L),
+    legend.title = legend.title
+  )
 }

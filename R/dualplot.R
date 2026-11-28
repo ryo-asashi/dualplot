@@ -1,11 +1,12 @@
 # R/dualplot.R
-# Public entry points, options, and monograph visual themes
 
 `%||%` <- function(x, y) if (is.null(x)) y else x
+
 
 is_discrete <- function(x) {
   is.factor(x) || is.character(x) || is.logical(x)
 }
+
 
 check_ggplot2 <- function(call = sys.call(-1L)) {
   if (!requireNamespace("ggplot2", quietly = TRUE)) {
@@ -17,6 +18,7 @@ check_ggplot2 <- function(call = sys.call(-1L)) {
   }
   invisible(TRUE)
 }
+
 
 #' Draw Bar, Dot, and Waterfall Charts
 #'
@@ -71,7 +73,7 @@ draw_bars <- function(
     engine = getOption("dualplot.engine", "graphics")
 ) {
   engine <- match.arg(engine, c("graphics", "ggplot2"))
-  legend <- legend %||% (engine == "ggplot2")
+  legend <- legend %||% TRUE
   fn <- if (engine == "graphics") draw_bars_base else { check_ggplot2(); draw_bars_gg }
   fn(
     to = to, from = from, ticks = ticks, horizontal = horizontal, type = type,
@@ -120,7 +122,7 @@ draw_lines <- function(
     engine = getOption("dualplot.engine", "graphics")
 ) {
   engine <- match.arg(engine, c("graphics", "ggplot2"))
-  legend <- legend %||% (engine == "ggplot2")
+  legend <- legend %||% TRUE
   fn <- if (engine == "graphics") draw_lines_base else { check_ggplot2(); draw_lines_gg }
   fn(
     x = x, y = y, theme = theme, theme.values = theme.values,
@@ -171,7 +173,7 @@ draw_points <- function(
     engine = getOption("dualplot.engine", "graphics")
 ) {
   engine <- match.arg(engine, c("graphics", "ggplot2"))
-  legend <- legend %||% (engine == "ggplot2")
+  legend <- legend %||% TRUE
   fn <- if (engine == "graphics") draw_points_base else { check_ggplot2(); draw_points_gg }
   fn(
     x = x, y = y, theme = theme, theme.values = theme.values,
@@ -217,13 +219,15 @@ draw_points <- function(
 #' @export
 #'
 draw_surface <- function(
-    x, y, z, zlim = NULL, middle = 0, xticks = NULL, yticks = NULL,
+    x = seq(0, 1, length.out = nrow(z)),
+    y = seq(0, 1, length.out = ncol(z)),
+    z, zlim = NULL, middle = 0, xticks = NULL, yticks = NULL,
     points = NULL, ...,  main = NULL, sub = NULL, xlab = NULL, ylab = NULL,
     theme = NULL, legend = NULL, legend.title = NULL,
     engine = getOption("dualplot.engine", "graphics")
 ) {
   engine <- match.arg(engine, c("graphics", "ggplot2"))
-  legend <- legend %||% (engine == "ggplot2")
+  legend <- legend %||% TRUE
   fn <- if (engine == "graphics") draw_surface_base else { check_ggplot2(); draw_surface_gg }
   fn(
     x = x, y = y, z = z, theme = theme, legend = legend, legend.title = legend.title,
@@ -261,7 +265,7 @@ draw_matrix <- function(
     engine = getOption("dualplot.engine", "graphics")
 ) {
   engine <- match.arg(engine, c("graphics", "ggplot2"))
-  legend <- legend %||% (engine == "ggplot2")
+  legend <- legend %||% TRUE
   fn <- if (engine == "graphics") draw_matrix_base else { check_ggplot2(); draw_matrix_gg }
   fn(
     z = z, ticks = ticks, theme = theme, legend = legend, legend.title = legend.title,
@@ -297,7 +301,7 @@ draw_boxes <- function(
     engine = getOption("dualplot.engine", "graphics")
 ) {
   engine <- match.arg(engine, c("graphics", "ggplot2"))
-  legend <- legend %||% (engine == "ggplot2")
+  legend <- legend %||% TRUE
   fn <- if (engine == "graphics") draw_boxes_base else { check_ggplot2(); draw_boxes_gg }
   fn(
     x = x, theme = theme, theme.values = theme.values,
@@ -377,8 +381,15 @@ dualplot_options <- function(...) {
 #' @seealso \code{\link{par_monograph}}
 #' @examples
 #' if (requireNamespace("ggplot2", quietly = TRUE)) {
-#'   dat <- stats::setNames(-5:5, LETTERS[1:11])
-#'   draw_bars(dat, theme = "azurerose", engine = "ggplot2") +
+#'   ggplot2::ggplot(cars, ggplot2::aes(speed, dist)) +
+#'     ggplot2::geom_point(size = 2) +
+#'     ggplot2::labs(title = "cars") +
+#'     theme_monograph(grid.type = "xy")
+#' }
+#' if (requireNamespace("ggplot2", quietly = TRUE)) {
+#'   ggplot2::ggplot(iris, ggplot2::aes(Petal.Length, Species)) +
+#'     ggplot2::geom_boxplot() +
+#'     ggplot2::labs(title = "iris") +
 #'     theme_monograph(grid.type = "x")
 #' }
 #' @export
@@ -431,9 +442,9 @@ theme_monograph <- function(
 #' @seealso \code{\link{theme_monograph}}
 #' @examples
 #' old_par <- par_monograph()
-#' dat <- stats::setNames(-5:5, LETTERS[1:11])
-#' draw_bars(dat, theme = "azurerose", xlab = "Effect")
-#' graphics::par(old_par)
+#' plot(cars, main = "cars")
+#' boxplot(Petal.Length ~ Species, iris, horizontal = TRUE, main = "iris")
+#' par(old_par)
 #' @export
 #'
 par_monograph <- function(...) {

@@ -1,5 +1,4 @@
 # R/dualplot_base.R
-# Internal Base graphics rendering primitives
 
 adjust_left_margin <- function(ticks, mai = graphics::par("mai"), pad = 1 / 16) {
   if (is.null(ticks) || length(ticks) == 0L) return(mai)
@@ -8,20 +7,46 @@ adjust_left_margin <- function(ticks, mai = graphics::par("mai"), pad = 1 / 16) 
     graphics::strwidth(as.character(ticks), units = "inches", cex = cex),
     na.rm = TRUE
   )
-  req <- mai[4L] + req + pad
+  req <- 0.42 + req + pad
   if (mai[2L] < req) mai[2L] <- req
   mai
 }
 
+
+normalize_legend_pos <- function(legend) {
+  if (isFALSE(legend) || is.null(legend)) return("none")
+  if (isTRUE(legend)) return("right")
+  .valid_pos <- c("topright", "topleft", "bottomright", "bottomleft",
+                  "top", "bottom", "left", "right", "none")
+  match.arg(as.character(legend)[1L], .valid_pos)
+}
+
+
+has_base_legend <- function(values, theme, legend = TRUE, limits = NULL) {
+  pos <- normalize_legend_pos(legend)
+  if (pos == "none" || is.null(theme) || is.null(values)) {
+    return(FALSE)
+  }
+  ct <- colortheme::colortheme(theme)
+  if (is_discrete(values) || ct$type == "qualitative") {
+    f <- if (is.factor(values)) droplevels(values) else factor(values)
+    return(length(levels(f)) > 0L)
+  }
+  rng <- limits %||% range(values, na.rm = TRUE, finite = TRUE)
+  all(is.finite(rng)) && diff(rng) > 0
+}
+
+
 adjust_legend_margin <- function(legend, mai = graphics::par("mai"), space = 0.5) {
-  if (isFALSE(legend) || is.null(legend) || isTRUE(legend)) return(mai)
-  pos <- as.character(legend)[1L]
-  if (pos == "bottom") mai[1L] <- mai[1L] + space * 0.85
-  if (pos == "left")   mai[2L] <- mai[2L] + space
-  if (pos == "top")    mai[3L] <- mai[3L] + space * 0.85
-  if (pos == "right")  mai[4L] <- mai[4L] + space
+  if (isFALSE(legend) || is.null(legend)) return(mai)
+  pos <- normalize_legend_pos(legend)
+  if (pos == "bottom") mai[1L] <- max(mai[1L], 1.02 + space * 0.85)
+  if (pos == "left")   mai[2L] <- max(mai[2L], 0.82 + space)
+  if (pos == "top")    mai[3L] <- max(mai[3L], 0.82 + space * 0.85)
+  if (pos == "right")  mai[4L] <- max(mai[4L], 0.42 + space)
   mai
 }
+
 
 as_param_matrix <- function(x, nrow, ncol) {
   if (is.matrix(x) && nrow(x) == nrow && ncol(x) == ncol) {
@@ -35,19 +60,16 @@ as_param_matrix <- function(x, nrow, ncol) {
   }
 }
 
+
 draw_base_legend <- function(
-    values, theme, legend = FALSE, title = NULL,
+    values, theme, legend = TRUE, title = NULL,
     style = c("fill", "line", "point"), middle = 0, limits = NULL,
     pch = 16L, lty = 1L, lwd = 1L
 ) {
-  if (isFALSE(legend) || is.null(legend) || is.null(theme) || is.null(values)) {
+  pos <- normalize_legend_pos(legend)
+  if (pos == "none" || is.null(theme) || is.null(values)) {
     return(invisible(NULL))
   }
-  valid_pos <- c(
-    "topright", "topleft", "bottomright", "bottomleft",
-    "top", "bottom", "left", "right"
-  )
-  pos <- if (isTRUE(legend)) "right" else match.arg(as.character(legend)[1L], valid_pos)
   is_outside <- pos %in% c("top", "bottom", "left", "right")
   is_horiz <- pos %in% c("top", "bottom")
   style <- match.arg(style)
@@ -79,12 +101,12 @@ draw_base_legend <- function(
 
     leg_args <- list(
       legend = lvls, title = title, horiz = is_horiz,
-      bty = "n", bg = NA, cex = 0.85,
+      bty = "n", bg = NA, cex = 0.85, y.intersp = 1.25,
       text.font = font_axis, title.font = font_lab
     )
     if (style == "fill") {
       leg_args$fill <- cols
-      leg_args$border <- "gray30"
+      leg_args$border <- "gray50"
     } else if (style == "line") {
       leg_args$col <- cols
       leg_args$lty <- lty
@@ -147,7 +169,7 @@ draw_base_legend <- function(
       y2 <- usr[4L] + (mai[3L] - pad_in * 1.2) * uy_per_in
       y1 <- y2 - h
     }
-    cols <- matrix(ct$palette(128L), nrow = 1L)
+    cols <- matrix(ct$ramp(seq.int(0, 1, length.out = 128L)), nrow = 1L)
     graphics::rasterImage(grDevices::as.raster(cols), x1, y1, x2, y2)
 
     tx <- x1 + (ticks - rng[1L]) / diff(rng) * w
@@ -177,7 +199,7 @@ draw_base_legend <- function(
       y1 <- y2 - h
     }
 
-    cols <- rev(ct$palette(128L))
+    cols <- rev(ct$ramp(seq.int(0, 1, length.out = 128L)))
     graphics::rasterImage(grDevices::as.raster(cols), x1, y1, x2, y2)
 
     ty <- y1 + (ticks - rng[1L]) / diff(rng) * h
@@ -189,9 +211,10 @@ draw_base_legend <- function(
   invisible(NULL)
 }
 
+
 draw_bars_base <- function(
     to, from = 0, ticks = NULL, horizontal = TRUE, type = c("bar", "dot"),
-    theme = NULL, theme.values = NULL, legend = FALSE, legend.title = NULL,
+    theme = NULL, theme.values = NULL, legend = TRUE, legend.title = NULL,
     middle = 0, limits = NULL, width = NULL, vline = NULL, connect = FALSE,
     main = NULL, sub = NULL, xlab = NULL, ylab = NULL, ...
 ) {
@@ -210,12 +233,6 @@ draw_bars_base <- function(
   g_names <- colnames(to) %||% as.character(seq_len(m))
   from <- as_param_matrix(from %||% 0, n, m)
 
-  opar <- graphics::par(c("mai", "las"))
-  on.exit(graphics::par(opar), add = TRUE)
-  mai <- if (horizontal) adjust_left_margin(ticks) else graphics::par("mai")
-  mai <- adjust_legend_margin(legend, mai)
-  graphics::par(mai = mai, las = if (horizontal) 1L else graphics::par("las"))
-
   theme_cols <- NULL
   cval <- NULL
   if (!is.null(theme)) {
@@ -229,7 +246,7 @@ draw_bars_base <- function(
   }
 
   if (type == "bar") {
-    raw_fill <- dots$fill %||% theme_cols %||% "gray65"
+    raw_fill <- dots$fill %||% theme_cols %||% "gray35"
     raw_col  <- dots$border %||% dots$col %||% NA
     fill_mat <- as_param_matrix(apply_alpha(raw_fill, dots$alpha), n, m)
     col_mat  <- as_param_matrix(raw_col, n, m)
@@ -246,6 +263,14 @@ draw_bars_base <- function(
   mgn <- if (!is.finite(diff(rng)) || diff(rng) == 0) 0.5 else abs(diff(rng)) * 0.02
   limits <- limits %||% c(rng[1L] - mgn, rng[2L] + mgn)
   at <- if (horizontal) rev(seq_len(n)) else seq_len(n)
+
+  opar <- graphics::par(c("mai", "las"))
+  on.exit(graphics::par(opar), add = TRUE)
+  mai <- if (horizontal) adjust_left_margin(ticks) else graphics::par("mai")
+  if (has_base_legend(cval, theme, legend)) {
+    mai <- adjust_legend_margin(legend, mai)
+  }
+  graphics::par(mai = mai, las = if (horizontal) 1L else graphics::par("las"))
 
   graphics::plot.new()
   graphics::plot.window(
@@ -336,15 +361,16 @@ draw_bars_base <- function(
     draw_base_legend(
       values = cval, theme = theme, legend = legend, title = legend.title,
       style = if (type == "bar") "fill" else "point",
-      middle = middle, limits = limits, pch = dots$pch %||% 16L
+      middle = middle, pch = dots$pch %||% 16L
     )
   }
   invisible(NULL)
 }
 
+
 draw_lines_base <- function(
     x, y, theme = NULL, theme.values = NULL,
-    legend = FALSE, legend.title = NULL,
+    legend = TRUE, legend.title = NULL,
     discrete = NULL, limits = NULL, points = NULL,
     main = NULL, sub = NULL, xlab = NULL, ylab = NULL, ...
 ) {
@@ -354,12 +380,6 @@ draw_lines_base <- function(
   x_num <- if (discrete) seq_along(x) else as.numeric(x)
   ord <- if (discrete) seq_along(x_num) else order(x_num)
 
-  if (is.character(legend) && legend %in% c("top", "bottom", "left", "right")) {
-    opar <- graphics::par("mai")
-    on.exit(graphics::par(mai = opar), add = TRUE)
-    graphics::par(mai = adjust_legend_margin(legend, opar))
-  }
-
   dots <- list(...)
   g_names <- colnames(y) %||% paste0("series_", seq_len(m))
   theme_cols <- NULL
@@ -367,6 +387,15 @@ draw_lines_base <- function(
   if (!is.null(theme)) {
     cval <- theme.values %||% factor(g_names, levels = g_names)
     theme_cols <- colortheme::map_to_colors(cval, theme = theme)
+  }
+
+  if (has_base_legend(cval, theme, legend)) {
+    pos <- normalize_legend_pos(legend)
+    if (pos %in% c("top", "bottom", "left", "right")) {
+      opar <- graphics::par("mai")
+      on.exit(graphics::par(mai = opar), add = TRUE)
+      graphics::par(mai = adjust_legend_margin(pos, opar))
+    }
   }
 
   defaults <- list(
@@ -415,18 +444,13 @@ draw_lines_base <- function(
   invisible(NULL)
 }
 
+
 draw_points_base <- function(
     x, y, theme = NULL, theme.values = NULL,
-    legend = FALSE, legend.title = NULL, middle = 0,
+    legend = TRUE, legend.title = NULL, middle = 0,
     xticks = NULL, yticks = NULL, xlim = NULL, ylim = NULL,
     overlay = FALSE, main = NULL, sub = NULL, xlab = NULL, ylab = NULL, ...
 ) {
-  if (is.character(legend) && legend %in% c("top", "bottom", "left", "right")) {
-    opar <- graphics::par("mai")
-    on.exit(graphics::par(mai = opar), add = TRUE)
-    graphics::par(mai = adjust_legend_margin(legend, opar))
-  }
-
   theme_cols <- NULL
   if (!is.null(theme) && !is.null(theme.values)) {
     theme_cols <- colortheme::map_to_colors(theme.values, theme = theme, middle = middle)
@@ -444,6 +468,15 @@ draw_points_base <- function(
     )
     do.call(graphics::points.default, args)
     return(invisible(NULL))
+  }
+
+  if (has_base_legend(theme.values, theme, legend)) {
+    pos <- normalize_legend_pos(legend)
+    if (pos %in% c("top", "bottom", "left", "right")) {
+      opar <- graphics::par("mai")
+      on.exit(graphics::par(mai = opar), add = TRUE)
+      graphics::par(mai = adjust_legend_margin(pos, opar))
+    }
   }
 
   has_custom_axes <- !is.null(xticks) || !is.null(yticks)
@@ -481,27 +514,31 @@ draw_points_base <- function(
   invisible(NULL)
 }
 
+
 draw_surface_base <- function(
-    x, y, z, theme = NULL, legend = FALSE, legend.title = NULL,
+    x, y, z, theme = NULL, legend = TRUE, legend.title = NULL,
     zlim = NULL, middle = 0, xticks = NULL, yticks = NULL, points = NULL,
     main = NULL, sub = NULL, xlab = NULL, ylab = NULL, ...
 ) {
-  use_theme <- theme %||% getOption("colortheme.diverging", "azurerose")
-  ct <- colortheme::colortheme(use_theme)
+  theme <- theme %||% getOption("colortheme.diverging", "azurerose")
+  ct <- colortheme::colortheme(theme)
   zlim <- zlim %||% range(z, na.rm = TRUE)
   if (ct$type == "diverging") {
     zmax <- max(abs(zlim - middle))
     zlim <- c(-zmax, zmax) + middle
   }
 
-  if (is.character(legend) && legend %in% c("top", "bottom", "left", "right")) {
-    opar <- graphics::par("mai")
-    on.exit(graphics::par(mai = opar), add = TRUE)
-    graphics::par(mai = adjust_legend_margin(legend, opar))
+  if (has_base_legend(as.vector(z), theme, legend, limits = zlim)) {
+    pos <- normalize_legend_pos(legend)
+    if (pos %in% c("top", "bottom", "left", "right")) {
+      opar <- graphics::par("mai")
+      on.exit(graphics::par(mai = opar), add = TRUE)
+      graphics::par(mai = adjust_legend_margin(pos, opar))
+    }
   }
 
   dots <- cast_to_base_params(dots = list(...), defaults = list(), alpha.on = NULL)
-  pal <- ct$palette(256L)
+  pal <- ct$ramp(seq.int(0, 1, length.out = 256))
   if (!is.null(dots$alpha)) {
     pal <- apply_alpha(pal, dots$alpha)
   }
@@ -548,35 +585,38 @@ draw_surface_base <- function(
   }
 
   draw_base_legend(
-    values = as.vector(z), theme = use_theme, legend = legend, title = legend.title,
+    values = as.vector(z), theme = theme, legend = legend, title = legend.title,
     style = "fill", middle = middle, limits = zlim
   )
   invisible(NULL)
 }
 
+
 draw_matrix_base <- function(
     z, ticks = rownames(z), theme = NULL,
-    legend = FALSE, legend.title = NULL, middle = 0,
+    legend = TRUE, legend.title = NULL, middle = 0,
     main = NULL, sub = NULL, xlab = NULL, ylab = NULL, ...
 ) {
   m <- nrow(z)
   ticks <- ticks %||% as.character(seq_len(m))
 
-  opar <- graphics::par(c("mai", "las"))
-  on.exit(graphics::par(opar), add = TRUE)
-  mai <- adjust_left_margin(ticks)
-  mai <- adjust_legend_margin(legend, mai)
-  graphics::par(mai = mai, las = 1L)
-
-  use_theme <- theme %||% getOption("colortheme.sequential", "grayscale")
-  ct <- colortheme::colortheme(use_theme)
-  palette <- ct$palette(256L)
+  theme <- theme %||% "grayscale"
+  ct <- colortheme::colortheme(theme)
+  palette <- ct$ramp(seq.int(0, 1, length.out = 256L))
 
   zlim <- range(z, na.rm = TRUE)
   if (ct$type == "diverging") {
     zmax <- max(abs(zlim - middle))
     zlim <- c(-zmax, zmax) + middle
   }
+
+  opar <- graphics::par(c("mai", "las"))
+  on.exit(graphics::par(opar), add = TRUE)
+  mai <- adjust_left_margin(ticks)
+  if (has_base_legend(as.vector(z), theme, legend, limits = zlim)) {
+    mai <- adjust_legend_margin(legend, mai)
+  }
+  graphics::par(mai = mai, las = 1L)
 
   defaults <- list(
     x = seq_len(m), y = seq_len(m), z = z, zlim = zlim,
@@ -605,15 +645,16 @@ draw_matrix_base <- function(
   }
 
   draw_base_legend(
-    values = as.vector(z), theme = use_theme, legend = legend, title = legend.title,
+    values = as.vector(z), theme = theme, legend = legend, title = legend.title,
     style = "fill", middle = middle, limits = zlim
   )
   invisible(NULL)
 }
 
+
 draw_boxes_base <- function(
     x, theme = NULL, theme.values = NULL,
-    legend = FALSE, legend.title = NULL, horizontal = TRUE,
+    legend = TRUE, legend.title = NULL, horizontal = TRUE,
     main = NULL, sub = NULL, xlab = NULL, ylab = NULL, ...
 ) {
   x <- as.list(x)
@@ -628,7 +669,9 @@ draw_boxes_base <- function(
   opar <- graphics::par(c("mai", "las"))
   on.exit(graphics::par(opar), add = TRUE)
   mai <- if (horizontal) adjust_left_margin(nms) else graphics::par("mai")
-  mai <- adjust_legend_margin(legend, mai)
+  if (has_base_legend(cval, theme, legend)) {
+    mai <- adjust_legend_margin(legend, mai)
+  }
   graphics::par(mai = mai, las = if (horizontal) 1L else graphics::par("las"))
   theme_cols <- if (!is.null(theme)) colortheme::map_to_colors(cval, theme = theme) else NULL
 

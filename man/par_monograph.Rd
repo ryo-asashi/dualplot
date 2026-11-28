@@ -20,9 +20,9 @@ graphics aesthetic matching \code{\link{theme_monograph}()}.
 }
 \examples{
 old_par <- par_monograph()
-dat <- stats::setNames(-5:5, LETTERS[1:11])
-draw_bars(dat, theme = "azurerose", xlab = "Effect")
-graphics::par(old_par)
+plot(cars, main = "cars")
+boxplot(Petal.Length ~ Species, iris, horizontal = TRUE, main = "iris")
+par(old_par)
 }
 \seealso{
 \code{\link{theme_monograph}}
